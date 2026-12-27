@@ -4,108 +4,42 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#11100f">
-  <title>Armonía MIDI — Editor monofónico</title>
-  <link rel="stylesheet" href="styles.css">
+  <title>Conversor MIDI a armónica</title>
+  <link rel="stylesheet" href="basic.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="Armonía MIDI inicio">
-      <span class="brand-mark" aria-hidden="true">♩</span>
-      <span><strong>Armonía</strong><small>DE MIDI A MELODÍA</small></span>
-    </a>
-    <div class="topbar-note">Editor local · tus archivos no salen de tu equipo</div>
-  </header>
+  <header class="topbar"><strong>Conversor MIDI a armónica</strong></header>
 
   <main>
     <section class="hero" id="welcome">
-      <div class="eyebrow">HARMÓNICA · ETAPA 01</div>
-      <h1>De muchas notas,<br><em>una sola melodía.</em></h1>
-      <p>Carga un archivo MIDI, reorganiza sus canales en una línea de tiempo y convierte la melodía monofónica en tablatura para armónica de 12 agujeros.</p>
+      <h1>Cargar archivo MIDI</h1>
       <label class="drop-zone" id="dropZone">
         <input type="file" id="midiInput" accept=".mid,.midi,audio/midi" hidden>
-        <span class="upload-icon" aria-hidden="true">↑</span>
         <span><strong>Elige un archivo MIDI</strong><small>o arrástralo aquí</small></span>
         <span class="button-like">Explorar archivos</span>
       </label>
-      <button class="text-button" id="demoButton" type="button">No tengo un MIDI · probar con una demostración</button>
-      <div class="privacy-note"><span>●</span> Procesado íntegramente en tu navegador</div>
     </section>
 
     <section class="workspace hidden" id="workspace" aria-live="polite">
       <div class="workspace-heading">
         <div>
-          <div class="eyebrow">PROYECTO MIDI</div>
           <h2 id="fileName">Sin título</h2>
           <p id="fileMeta"></p>
         </div>
         <div class="heading-actions">
           <button class="button secondary" id="newFileButton" type="button">Cambiar MIDI</button>
-          <button class="button primary" id="convertButton" type="button">Traducir a armónica</button>
         </div>
       </div>
-
-      <div class="status-strip">
-        <div class="status-copy"><span class="status-dot" id="statusDot"></span><div><strong id="statusTitle">Analizando…</strong><small id="statusDetail"></small></div></div>
-        <button class="button compact" id="conflictButton" type="button">Ir al primer solape</button>
-      </div>
-
-      <div class="editor-toolbar">
-        <div class="tool-group">
-          <span>VISTA</span>
-          <button class="icon-button" id="zoomOut" type="button" aria-label="Reducir zoom">−</button>
-          <output id="zoomLabel">100%</output>
-          <button class="icon-button" id="zoomIn" type="button" aria-label="Aumentar zoom">+</button>
-        </div>
-        <div class="transport">
-          <button class="transport-button" id="playButton" type="button" aria-label="Reproducir melodía">▶</button>
-          <button class="transport-button" id="stopButton" type="button" aria-label="Detener reproducción" disabled>■</button>
-          <output id="playTime">0:00</output>
-          <label class="transport-field">Compás<input id="startMeasure" type="number" min="1" value="1" aria-label="Compás inicial"></label>
-          <label class="transport-field">Velocidad<select id="playbackSpeed" aria-label="Velocidad de reproducción"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
-          <label class="volume-field" title="Volumen"><span aria-hidden="true">♪</span><input id="volumeControl" type="range" min="0" max="100" value="80" aria-label="Volumen"></label>
-          <span class="instrument-badge">♩ Armónica</span>
-        </div>
-        <div class="tool-group right-tools">
-          <label class="switch"><input type="checkbox" id="snapToggle" checked><span></span> Ajustar a semicorchea</label>
-          <span class="instruction">Clic para oír · arrastra para mover entre tiempos o pistas · clic derecho para borrar</span>
-        </div>
-      </div>
-
-      <div class="editor-frame">
-        <div class="ruler-row">
-          <div class="ruler-label">CANALES</div>
-          <div class="ruler-scroll" id="rulerScroll"><div class="ruler" id="ruler"></div></div>
-        </div>
-        <div class="timeline-body">
-          <aside class="channel-list" id="channelList"></aside>
-          <div class="timeline-scroll" id="timelineScroll"><div class="timeline" id="timeline"></div></div>
-        </div>
-      </div>
-
-      <div class="editor-footer">
-        <span id="selectionSummary">Selecciona una nota para editar sus valores con precisión.</span>
-        <button class="undo-button hidden" id="undoButton" type="button">↶ Deshacer</button>
-      </div>
-
-      <section class="note-inspector hidden" id="noteInspector">
-        <div class="inspector-title"><span>Nota seleccionada</span><button id="closeInspector" class="icon-button" type="button" aria-label="Cerrar inspector">×</button></div>
-        <div class="inspector-fields">
-          <label>Inicio (tiempos)<input id="noteStart" type="number" min="0" step="0.25"></label>
-          <label>Duración (tiempos)<input id="noteDuration" type="number" min="0.25" step="0.25"></label>
-          <label>Nota MIDI<select id="notePitch"></select></label>
-          <button class="button secondary" id="deleteNote" type="button">Eliminar nota</button>
-        </div>
-      </section>
 
       <section class="notation-panel hidden" id="notationPanel">
         <div class="result-controls">
-          <label class="result-lane-label">Canal / pista<select id="resultLane"></select></label>
+          <div class="result-lane-picker"><span>Canal / pista</span><div class="result-lane-buttons" id="resultLaneButtons" role="group" aria-label="Canal o pista seleccionada"></div></div>
           <div class="transport result-transport">
             <button class="transport-button" id="resultPlayButton" type="button" aria-label="Reproducir resultado">▶</button>
             <button class="transport-button" id="resultStopButton" type="button" aria-label="Detener resultado" disabled>■</button>
             <output id="resultPlayTime">0:00</output>
             <label class="transport-field">Compás<input id="resultStartMeasure" type="number" min="1" value="1" aria-label="Compás inicial del resultado"></label>
-            <label class="transport-field">Velocidad<select id="resultPlaybackSpeed" aria-label="Velocidad del resultado"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
+            <label class="transport-field">BPM<input id="resultBpm" type="number" min="20" max="400" step="1" value="120" aria-label="Velocidad en pulsaciones por minuto"></label>
             <label class="volume-field" title="Volumen"><span aria-hidden="true">♪</span><input id="resultVolume" type="range" min="0" max="100" value="80" aria-label="Volumen del resultado"></label>
           </div>
         </div>
@@ -116,26 +50,20 @@
 
         <div id="harmonicaResult">
           <div class="section-heading">
-            <div><div class="eyebrow">RESULTADO · 12 AGUJEROS</div><h2>Tu melodía para armónica</h2><p class="section-subtitle">Número positivo = soplar · negativo = aspirar · * = palanca</p></div>
+            <div><h2>Armonica</h2><p class="section-subtitle">Número positivo = soplar · negativo = aspirar · * = palanca</p></div>
             <button class="button secondary" id="copyHarmonica" type="button">Copiar tablatura</button>
           </div>
           <div class="tab-sequence" id="harmonicaSequence" aria-label="Secuencia de tablatura"></div>
+          <div class="tab-string-tools"><button class="button secondary compact" id="toggleBarlines" type="button" aria-pressed="false">Añadir barras de compás</button></div>
           <output class="tab-string" id="harmonicaText" aria-label="Tablatura separada por comas"></output>
-          <div class="range-alert hidden" id="rangeAlert"></div>
-          <div class="notation-table-wrap">
-            <table><thead><tr><th>#</th><th>Inicio</th><th>Nota</th><th>Acción</th><th>Tablatura</th><th>Duración</th></tr></thead><tbody id="harmonicaRows"></tbody></table>
-          </div>
         </div>
 
         <div class="hidden" id="europeanResult">
           <div class="section-heading">
-            <div><div class="eyebrow">REFERENCIA</div><h2>Tu melodía en notación europea</h2></div>
+            <h2>Notación europea</h2>
             <button class="button secondary" id="copyNotation" type="button">Copiar secuencia</button>
           </div>
-          <div class="melody-flow" id="melodyFlow"></div>
-          <div class="notation-table-wrap">
-            <table><thead><tr><th>#</th><th>Inicio</th><th>Nota</th><th>Duración</th><th>Canal original</th></tr></thead><tbody id="notationRows"></tbody></table>
-          </div>
+          <div class="melody-flow tab-sequence" id="melodyFlow"></div>
         </div>
       </section>
     </section>

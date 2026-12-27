@@ -76,7 +76,7 @@ export class HarmonicaPlayer {
     } catch (error) { this.reportError(error, 'El navegador no pudo iniciar el audio.'); }
   }
 
-  async play({ speed, startMeasure, laneKey = null }) {
+  async play({ bpm, startMeasure, laneKey = null }) {
     if (this.playing || !this.model.notes.length) return;
     try {
       await this.getContext();
@@ -90,17 +90,12 @@ export class HarmonicaPlayer {
       if (!this.playbackQueue.length) throw new Error('No hay notas desde ese compás.');
       this.queueIndex = 0;
       this.playbackStartTick = startTick;
-      this.playbackSecondsPerTick = 60 / this.model.bpm / this.model.ppq / Math.max(.25, speed);
+      const playbackBpm = Math.max(20, Math.min(400, Number(bpm) || this.model.bpm));
+      this.playbackSecondsPerTick = 60 / playbackBpm / this.model.ppq;
       const maxEnd = Math.max(...this.playbackQueue.map(note => note.start + note.duration));
       this.playing = true;
       this.startTime = this.context.currentTime + .06;
       this.scheduleAhead();
-      const playhead = document.createElement('i');
-      playhead.className = 'playhead';
-      document.getElementById('timeline').appendChild(playhead);
-      document.getElementById('playButton').disabled = true;
-      document.getElementById('playButton').classList.add('active');
-      document.getElementById('stopButton').disabled = false;
       document.getElementById('resultPlayButton').disabled = true;
       document.getElementById('resultStopButton').disabled = false;
       const update = () => {
@@ -108,19 +103,7 @@ export class HarmonicaPlayer {
         this.scheduleAhead();
         const elapsedTicks = Math.max(0, this.context.currentTime - this.startTime) / this.playbackSecondsPerTick;
         this.onTick?.(startTick + elapsedTicks);
-        const playheadLeft = Math.min(100, (startTick + elapsedTicks) / this.model.durationTicks * 100);
-        playhead.style.left = `${playheadLeft}%`;
-        const timelineScroll = document.getElementById('timelineScroll');
-        const rulerScroll = document.getElementById('rulerScroll');
-        const targetX = playheadLeft / 100 * document.getElementById('timeline').scrollWidth;
-        const viewportStart = timelineScroll.scrollLeft + timelineScroll.clientWidth * .08;
-        const viewportEnd = timelineScroll.scrollLeft + timelineScroll.clientWidth * .85;
-        if (targetX < viewportStart || targetX > viewportEnd) {
-          timelineScroll.scrollLeft = Math.max(0, targetX - timelineScroll.clientWidth * .25);
-          rulerScroll.scrollLeft = timelineScroll.scrollLeft;
-        }
         const currentTime = MusicNotation.formatTime(Math.max(0, this.context.currentTime - this.startTime));
-        document.getElementById('playTime').textContent = currentTime;
         document.getElementById('resultPlayTime').textContent = currentTime;
         if (elapsedTicks >= maxEnd - startTick) this.stop();
       };
@@ -162,13 +145,6 @@ export class HarmonicaPlayer {
     this.nodes = [];
     this.playbackQueue = [];
     this.queueIndex = 0;
-    document.querySelector('.playhead')?.remove();
-    const playButton = document.getElementById('playButton');
-    if (playButton) { playButton.disabled = false; playButton.classList.remove('active'); }
-    const stopButton = document.getElementById('stopButton');
-    if (stopButton) stopButton.disabled = true;
-    const playTime = document.getElementById('playTime');
-    if (playTime) playTime.textContent = '0:00';
     const resultPlayButton = document.getElementById('resultPlayButton');
     if (resultPlayButton) { resultPlayButton.disabled = false; resultPlayButton.classList.remove('active'); }
     const resultStopButton = document.getElementById('resultStopButton');
