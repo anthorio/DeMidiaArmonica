@@ -13,6 +13,12 @@ export class NotationView {
     document.getElementById('copyNotation').addEventListener('click', () => this.copyEuropean());
     document.getElementById('copyHarmonica').addEventListener('click', () => this.copyHarmonica());
     document.getElementById('toggleBarlines').addEventListener('click', () => this.toggleBarlines());
+    document.getElementById('measuresPerLine').addEventListener('change', () => this.applyMeasureLayout());
+    document.getElementById('skipInitialMeasures').addEventListener('change', () => this.applySkippedMeasures());
+    document.getElementById('skipInitialMeasures').addEventListener('input', () => this.applySkippedMeasures());
+    document.getElementById('showEmptyMeasures').addEventListener('change', () => this.applySkippedMeasures());
+    document.getElementById('pdfTitle').addEventListener('input', () => this.applyPdfTitle());
+    document.getElementById('exportPdf').addEventListener('click', () => this.exportPdf());
     document.getElementById('harmonicaTab').addEventListener('click', () => this.showTab('harmonica'));
     document.getElementById('europeanTab').addEventListener('click', () => this.showTab('european'));
     document.getElementById('resultPlayButton').addEventListener('click', () => this.onPlay({
@@ -55,6 +61,9 @@ export class NotationView {
     this.renderHarmonicaMeasures(harmonicaSequence, notes);
     europeanFlow.innerHTML = '';
     this.renderMeasures(europeanFlow, notes, 'european');
+    this.applyMeasureLayout();
+    this.applySkippedMeasures();
+    this.applyPdfTitle();
     this.updateTextSequence();
     document.getElementById('notationPanel').classList.remove('hidden');
     this.showTab(currentTab);
@@ -103,9 +112,13 @@ export class NotationView {
     const measureTicks = numerator * 4 / denominator * this.model.ppq;
     const grouped = this.groupOverlaps(notes);
     const measures = new Map();
+    if (grouped.length) {
+      const firstMeasure = 1;
+      const lastMeasure = Math.floor(grouped.at(-1).start / measureTicks) + 1;
+      for (let number = firstMeasure; number <= lastMeasure; number++) measures.set(number, []);
+    }
     grouped.forEach(event => {
       const number = Math.floor(event.start / measureTicks) + 1;
-      if (!measures.has(number)) measures.set(number, []);
       measures.get(number).push(event);
     });
     for (const [number, events] of measures) {
@@ -113,7 +126,15 @@ export class NotationView {
       group.className = 'harmonica-measure notation-measure';
       group.dataset.measure = number;
       group.innerHTML = `<span class="measure-number">C.${number}</span>`;
-      events.forEach(event => group.appendChild(this.renderEvent(event, notation)));
+      if (events.length) events.forEach(event => group.appendChild(this.renderEvent(event, notation)));
+      else {
+        group.classList.add('empty-measure');
+        const empty = document.createElement('span');
+        empty.className = 'empty-measure-mark';
+        empty.textContent = '×';
+        empty.title = `Compás ${number} vacío`;
+        group.appendChild(empty);
+      }
       container.appendChild(group);
     }
   }
@@ -132,12 +153,17 @@ export class NotationView {
       const position = MusicNotation.harmonicaPosition(note.pitch);
       value.className = `notation-note${notation === 'harmonica' && position.outside ? ' out-of-range' : ''}`;
       value.textContent = notation === 'harmonica' ? position.symbol : MusicNotation.noteName(note.pitch);
+      const alternatives = position.alternatives.length > 1 ? ` También: ${position.alternatives.filter(symbol => symbol !== position.symbol).join(', ')}.` : '';
       value.title = notation === 'harmonica' && position.outside
-        ? `${MusicNotation.noteName(note.pitch)} fuera de rango; se adapta a ${MusicNotation.noteName(position.mappedPitch)} (${position.symbol}). ${MusicNotation.formatDuration(note.duration, this.model.ppq)}.`
-        : `${MusicNotation.noteName(note.pitch)} · ${MusicNotation.formatDuration(note.duration, this.model.ppq)}`;
+        ? `${MusicNotation.noteName(note.pitch)} fuera de rango; se adapta a ${MusicNotation.noteName(position.mappedPitch)} (${position.symbol}).${alternatives} ${MusicNotation.formatDuration(note.duration, this.model.ppq)}.`
+        : `${MusicNotation.noteName(note.pitch)} · ${MusicNotation.formatDuration(note.duration, this.model.ppq)}.${alternatives}`;
       box.appendChild(value);
     }
-    box.title = event.notes.map(note => `${MusicNotation.noteName(note.pitch)} · ${MusicNotation.formatDuration(note.duration, this.model.ppq)}`).join('\n');
+    box.title = event.notes.map(note => {
+      const position = MusicNotation.harmonicaPosition(note.pitch);
+      const aliases = notation === 'harmonica' && position.alternatives.length > 1 ? ` También: ${position.alternatives.filter(symbol => symbol !== position.symbol).join(', ')}` : '';
+      return `${MusicNotation.noteName(note.pitch)} · ${MusicNotation.formatDuration(note.duration, this.model.ppq)}${aliases}`;
+    }).join('\n');
     box.addEventListener('click', eventClick => {
       const measureInput = document.getElementById('resultStartMeasure');
       const measure = Number(eventClick.currentTarget.closest('.notation-measure')?.dataset.measure || 1);
@@ -172,7 +198,71 @@ export class NotationView {
       if (!groups.has(measure)) groups.set(measure, []);
       groups.get(measure).push(MusicNotation.harmonicaPosition(note.pitch).symbol);
     });
-    return [...groups.values()];
+    if (groups.size) {
+      const lastMeasure = Math.max(...groups.keys());
+      for (let measure = 1; measure <= lastMeasure; measure++) if (!groups.has(measure)) groups.set(measure, ['×']);
+      return Array.from({ length:lastMeasure }, (_, index) => groups.get(index + 1));
+    }
+    return [];
+  }
+
+  applyMeasureLayout() {
+    const count = Number(document.getElementById('measuresPerLine').value) || 0;
+    for (const sequence of [document.getElementById('harmonicaSequence'), document.getElementById('melodyFlow')]) {
+      sequence.classList.toggle('fixed-measure-layout', count > 0);
+      sequence.style.setProperty('--measures-per-line', String(count || 1));
+    }
+  }
+
+  applySkippedMeasures() {
+    const skip = Math.max(0, Number(document.getElementById('skipInitialMeasures').value) || 0);
+    const showEmpty = document.getElementById('showEmptyMeasures').checked;
+    for (const sequence of [document.getElementById('harmonicaSequence'), document.getElementById('melodyFlow')]) {
+      sequence.querySelectorAll('.notation-measure').forEach(measure => {
+        const hiddenByStart = Number(measure.dataset.measure) <= skip;
+        const hiddenBecauseEmpty = !showEmpty && measure.classList.contains('empty-measure');
+        measure.classList.toggle('skip-measure', hiddenByStart || hiddenBecauseEmpty);
+      });
+    }
+  }
+
+  preparePrintRows() {
+    const count = Number(document.getElementById('measuresPerLine').value) || 0;
+    if (!count) return;
+    const sequence = document.getElementById('harmonicaSequence');
+    const measures = [...sequence.querySelectorAll(':scope > .notation-measure:not(.skip-measure)')];
+    for (let index = 0; index < measures.length; index += count) {
+      const row = document.createElement('div');
+      row.className = 'measure-print-row';
+      measures.slice(index, index + count).forEach(measure => row.appendChild(measure));
+      sequence.appendChild(row);
+    }
+  }
+
+  clearPrintRows() {
+    document.querySelectorAll('.measure-print-row').forEach(row => row.replaceWith(...row.children));
+  }
+
+  applyPdfTitle() {
+    const value = document.getElementById('pdfTitle').value.trim() || 'Tablatura de armónica';
+    document.title = value;
+    document.getElementById('harmonicaSequence').dataset.title = value;
+  }
+
+  exportPdf() {
+    this.showTab('harmonica');
+    this.applyMeasureLayout();
+    this.applySkippedMeasures();
+    this.applyPdfTitle();
+    this.clearPrintRows();
+    this.preparePrintRows();
+    const previousTitle = document.title;
+    window.addEventListener('afterprint', () => {
+      document.title = previousTitle;
+      this.clearPrintRows();
+      this.applyMeasureLayout();
+    }, { once: true });
+    window.print();
   }
 
   tokens() { return this.tokenGroups().flat(); }

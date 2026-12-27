@@ -2,9 +2,14 @@ export class MusicNotation {
   static noteNames = ['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','Sol♯','La','Si♭','Si'];
 
   static harmonicaPositions = {
-    60:'1', 61:'1*', 62:'-1', 63:'-1*', 64:'2', 65:'2*', 66:'-3*', 67:'3', 68:'4*', 69:'-3', 70:'-4*', 71:'-4',
-    72:'5', 73:'5*', 74:'-5', 75:'-5*', 76:'6', 77:'6*', 78:'-7*', 79:'7', 80:'8*', 81:'-7', 82:'-8*', 83:'-8',
-    84:'9', 85:'9*', 86:'-9', 87:'-9*', 88:'10', 89:'10*', 90:'-11*', 91:'11', 92:'12*', 93:'-11', 94:'-12*', 95:'-12', 96:'12'
+    60:'1', 61:'1*', 62:'-1', 63:'-1*', 64:'2', 65:'-2', 66:'-2*', 67:'3', 68:'3*', 69:'-3', 70:'-3*', 71:'-4',
+    72:'5', 73:'4*', 74:'-5', 75:'-5*', 76:'6', 77:'-6', 78:'-6*', 79:'7', 80:'7*', 81:'-7', 82:'-7*', 83:'-8',
+    84:'9', 85:'8*', 86:'-9', 87:'-9*', 88:'10', 89:'-10', 90:'-10*', 91:'11', 92:'11*', 93:'-11', 94:'-11*', 95:'-12', 96:'12'
+  };
+
+  static harmonicaAlternatives = {
+    65:['-2','2*'], 72:['4','5','-4*'], 73:['4*','5*'], 77:['-6','6*'],
+    84:['8','9','-8*'], 85:['8*','9*'], 89:['-10','10*'], 96:['12','-12*']
   };
 
   static noteName(pitch) {
@@ -44,6 +49,7 @@ export class MusicNotation {
       const lever = exactSymbol.includes('*');
       return {
         symbol: exactSymbol,
+        alternatives: MusicNotation.harmonicaAlternatives[pitch] || [exactSymbol],
         mappedPitch: pitch,
         outside: false,
         action: `${exactSymbol.startsWith('-') ? 'Aspirar' : 'Soplar'}${lever ? ' + palanca' : ''}`
@@ -61,6 +67,7 @@ export class MusicNotation {
     const lever = symbol.includes('*');
     return {
       symbol,
+      alternatives: MusicNotation.harmonicaAlternatives[mappedPitch] || [symbol],
       mappedPitch,
       outside: true,
       action: `Fuera de rango · adaptación ${MusicNotation.noteName(mappedPitch)} (${symbol.startsWith('-') ? 'aspirar' : 'soplar'}${lever ? ' + palanca' : ''})`

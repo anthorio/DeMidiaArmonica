@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#11100f">
   <title>Conversor MIDI a armónica</title>
   <link rel="stylesheet" href="basic.css">
+  <link rel="stylesheet" href="print.css" media="print">
 </head>
 <body>
   <header class="topbar"><strong>Conversor MIDI a armónica</strong></header>
@@ -51,7 +52,14 @@
         <div id="harmonicaResult">
           <div class="section-heading">
             <div><h2>Armonica</h2><p class="section-subtitle">Número positivo = soplar · negativo = aspirar · * = palanca</p></div>
-            <button class="button secondary" id="copyHarmonica" type="button">Copiar tablatura</button>
+            <div class="export-controls">
+              <label>Título<input id="pdfTitle" type="text" value="Tablatura de armónica" placeholder="Título de la partitura"></label>
+              <label>Compases por línea<select id="measuresPerLine"><option value="0" selected>Libre</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
+              <label>Omitir compases iniciales<input id="skipInitialMeasures" type="number" min="0" step="1" value="0" aria-label="Compases iniciales a ocultar"></label>
+              <label class="checkbox-field"><input id="showEmptyMeasures" type="checkbox" checked> Mostrar compases vacíos</label>
+              <button class="button secondary" id="copyHarmonica" type="button">Copiar tablatura</button>
+              <button class="button" id="exportPdf" type="button">Exportar PDF</button>
+            </div>
           </div>
           <div class="tab-sequence" id="harmonicaSequence" aria-label="Secuencia de tablatura"></div>
           <div class="tab-string-tools"><button class="button secondary compact" id="toggleBarlines" type="button" aria-pressed="false">Añadir barras de compás</button></div>
