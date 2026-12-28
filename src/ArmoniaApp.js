@@ -46,6 +46,7 @@ export class ArmoniaApp {
   loadProject(parsed, fileName) {
     this.player.stop();
     this.model.load(parsed, fileName);
+    this.notation.resetProject();
     document.getElementById('welcome').classList.add('hidden');
     document.getElementById('workspace').classList.remove('hidden');
     this.notation.hide();

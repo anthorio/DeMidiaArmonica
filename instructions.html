@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guía de uso — Conversor MIDI a armónica</title>
+  <link rel="stylesheet" href="basic.css">
+</head>
+<body>
+  <header class="topbar"><strong>Guía de uso — Conversor MIDI a armónica</strong></header>
+  <main class="guide">
+    <a class="instructions-back" href="index.html">← Volver al conversor</a>
+
+    <section>
+      <h1>Guía completa</h1>
+      <p>Esta herramienta convierte un archivo MIDI en tablatura de armónica o notación europea.</p>
+    </section>
+
+    <section>
+      <h2>1. Cargar un MIDI</h2>
+      <ol>
+        <li>Abre la aplicación.</li>
+        <li>Pulsa <strong>Explorar archivos</strong> o arrastra un archivo <strong>.mid</strong> o <strong>.midi</strong> sobre la zona de carga.</li>
+        <li>Al terminar, se muestran directamente los resultados.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>2. Elegir la pista o el canal</h2>
+      <p>Si el MIDI contiene varias pistas o canales, aparecen como botones encima de la tablatura. Pulsa el botón de la pista que quieras ver.</p>
+      <ul>
+        <li>Cada cambio actualiza la tablatura y la notación europea.</li>
+        <li>La reproducción también usa únicamente la pista seleccionada.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. Tablatura y notación europea</h2>
+      <p>Las pestañas permiten cambiar entre:</p>
+      <ul>
+        <li><strong>Tablatura de armónica:</strong> números positivos indican soplar; negativos, aspirar; y <code>*</code>, palanca.</li>
+        <li><strong>Notación europea:</strong> muestra los nombres Do, Re, Mi, etc.</li>
+      </ul>
+      <p>Las notas que suenan al mismo tiempo aparecen apiladas en una misma casilla: la más aguda arriba y la más grave abajo. La anchura representa su duración.</p>
+    </section>
+
+    <section>
+      <h2>4. Reproducir y escuchar</h2>
+      <ul>
+        <li><strong>Play:</strong> reproduce desde el compás indicado.</li>
+        <li><strong>Stop:</strong> detiene la reproducción.</li>
+        <li><strong>Compás:</strong> permite elegir desde qué compás comenzar.</li>
+        <li><strong>BPM:</strong> cambia la velocidad sin modificar el MIDI original.</li>
+        <li><strong>Volumen:</strong> controla el nivel de salida.</li>
+        <li>Pulsa una nota para escucharla y actualizar automáticamente el campo de compás.</li>
+      </ul>
+      <p>Durante la reproducción se marca la casilla activa, pero la página no desplaza la vista automáticamente.</p>
+    </section>
+
+    <section>
+      <h2>5. Cambiar una nota equivalente</h2>
+      <ol>
+        <li>Haz clic derecho sobre el número o nombre de una nota.</li>
+        <li>Se abrirá un menú con posiciones equivalentes. Por ejemplo, Mi puede aparecer como <code>2</code>, <code>6</code> o <code>10</code>.</li>
+        <li>Elige la opción que prefieras.</li>
+        <li>En ese mismo menú puedes pulsar <strong>Eliminar nota</strong>. La melodía se recalcula inmediatamente.</li>
+      </ol>
+      <p>La eliminación es permanente durante la sesión: no dispone de deshacer. Para recuperarla, recarga el MIDI o la página. Los cambios se conservan al copiar la tablatura y al exportar a PDF.</p>
+    </section>
+
+    <section>
+      <h2>6. Configurar los saltos de línea</h2>
+      <p>Puedes usar los controles de varias formas:</p>
+      <ul>
+        <li><strong>Compases por línea:</strong> distribuye automáticamente 1, 2, 3, 4, 6 u 8 compases por línea.</li>
+        <li><strong>Libre:</strong> deja que los compases fluyan según el espacio disponible.</li>
+        <li>Pulsa el pequeño botón flotante <strong>C.12</strong>, <strong>C.63</strong>, etc., para abrir sus opciones.</li>
+        <li>Selecciona <strong>Saltar línea aquí</strong> para hacer que ese compás empiece una línea nueva.</li>
+        <li>Vuelve a abrir el menú y pulsa <strong>Quitar salto de línea</strong> para eliminarlo.</li>
+      </ul>
+      <p>Si una línea queda incompleta, los compases no se estiran para rellenar artificialmente los huecos vacíos.</p>
+    </section>
+
+    <section>
+      <h2>7. Compases vacíos</h2>
+      <ul>
+        <li>Los compases sin notas aparecen con el símbolo <strong>×</strong>.</li>
+        <li>Marca o desmarca <strong>Mostrar compases vacíos</strong> para verlos u ocultarlos.</li>
+        <li><strong>Omitir compases iniciales</strong> oculta los primeros X compases; si escribes 2, la vista comienza en C.3.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>8. Texto final y barras de compás</h2>
+      <p>Debajo del visor aparece la secuencia copiable:</p>
+      <ul>
+        <li><strong>Añadir barras de compás:</strong> muestra cada compás entre barras, por ejemplo <code>| 1, 2, 3, 5 |</code>.</li>
+        <li><strong>Copiar tablatura:</strong> copia la secuencia respetando el formato de barras seleccionado.</li>
+      </ul>
+      <p>Cada compás se mantiene como un bloque indivisible para evitar que una parte quede cortada al final de una línea.</p>
+    </section>
+
+    <section>
+      <h2>9. Notas fuera del rango</h2>
+      <p>Si una nota queda fuera del rango de la armónica, se muestra en rojo. La aplicación la adapta conservando la nota y cambiando únicamente su octava. Pasa el ratón por encima para ver la nota original, la adaptación y la duración.</p>
+    </section>
+
+    <section>
+      <h2>10. Exportar a PDF</h2>
+      <ol>
+        <li>Escribe el título en el campo <strong>Título</strong>.</li>
+        <li>Elige cuántos compases quieres por línea.</li>
+        <li>Decide si se muestran los compases vacíos o cuántos compases iniciales quieres omitir.</li>
+        <li>Pulsa <strong>Exportar PDF</strong>.</li>
+        <li>En el diálogo de impresión, selecciona <strong>Guardar como PDF</strong>.</li>
+      </ol>
+      <p>El PDF conserva la pista seleccionada, las equivalencias elegidas, los saltos de línea manuales, los compases ocultos y la distribución por compases. El papel es A4 vertical.</p>
+    </section>
+
+    <section>
+      <h2>Consejo de uso</h2>
+      <p>Si una pieza tiene un silencio inicial, conserva los compases vacíos mientras trabajas para comprobar su estructura. Antes de imprimir puedes ocultarlos o indicar cuántos compases iniciales deben omitirse.</p>
+    </section>
+
+    <a class="instructions-back" href="index.html">← Volver al conversor</a>
+  </main>
+</body>
+</html>

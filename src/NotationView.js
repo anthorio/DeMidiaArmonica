@@ -10,6 +10,9 @@ export class NotationView {
     this.onToast = onToast;
     this.selectedLane = null;
     this.showBarlines = false;
+    this.harmonicaOverrides = new Map();
+    this.lineBreaks = new Map();
+    this.contextMenu = this.createContextMenu();
     document.getElementById('copyNotation').addEventListener('click', () => this.copyEuropean());
     document.getElementById('copyHarmonica').addEventListener('click', () => this.copyHarmonica());
     document.getElementById('toggleBarlines').addEventListener('click', () => this.toggleBarlines());
@@ -28,9 +31,21 @@ export class NotationView {
     }));
     document.getElementById('resultStopButton').addEventListener('click', () => this.onStop());
     document.getElementById('resultVolume').addEventListener('input', event => this.onVolume(Number(event.target.value) / 100));
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.notation-context-menu')) this.hideContextMenu();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') this.hideContextMenu();
+    });
   }
 
   hide() { document.getElementById('notationPanel').classList.add('hidden'); }
+
+  resetProject() {
+    this.harmonicaOverrides.clear();
+    this.lineBreaks.clear();
+    this.selectedLane = null;
+  }
 
   render(scrollToResult = true) {
     const currentTab = document.getElementById('europeanResult').classList.contains('hidden') ? 'harmonica' : 'european';
@@ -125,7 +140,12 @@ export class NotationView {
       const group = document.createElement('div');
       group.className = 'harmonica-measure notation-measure';
       group.dataset.measure = number;
-      group.innerHTML = `<span class="measure-number">C.${number}</span>`;
+      group.innerHTML = `<button type="button" class="measure-number" aria-label="Opciones del compás ${number}">C.${number}</button>`;
+      group.querySelector('.measure-number').addEventListener('click', clickEvent => {
+        clickEvent.preventDefault();
+        clickEvent.stopPropagation();
+        this.showMeasureMenu(clickEvent, number);
+      });
       if (events.length) events.forEach(event => group.appendChild(this.renderEvent(event, notation)));
       else {
         group.classList.add('empty-measure');
@@ -152,12 +172,20 @@ export class NotationView {
       const value = document.createElement('span');
       const position = MusicNotation.harmonicaPosition(note.pitch);
       value.className = `notation-note${notation === 'harmonica' && position.outside ? ' out-of-range' : ''}`;
-      value.textContent = notation === 'harmonica' ? position.symbol : MusicNotation.noteName(note.pitch);
+      value.dataset.noteId = note.id;
+      value.textContent = notation === 'harmonica' ? this.harmonicaSymbol(note) : MusicNotation.noteName(note.pitch);
       const alternatives = position.alternatives.length > 1 ? ` También: ${position.alternatives.filter(symbol => symbol !== position.symbol).join(', ')}.` : '';
       value.title = notation === 'harmonica' && position.outside
         ? `${MusicNotation.noteName(note.pitch)} fuera de rango; se adapta a ${MusicNotation.noteName(position.mappedPitch)} (${position.symbol}).${alternatives} ${MusicNotation.formatDuration(note.duration, this.model.ppq)}.`
         : `${MusicNotation.noteName(note.pitch)} · ${MusicNotation.formatDuration(note.duration, this.model.ppq)}.${alternatives}`;
       box.appendChild(value);
+      if (notation === 'harmonica') {
+        value.addEventListener('contextmenu', contextEvent => {
+          contextEvent.preventDefault();
+          contextEvent.stopPropagation();
+          this.showNoteMenu(contextEvent, note);
+        });
+      }
     }
     box.title = event.notes.map(note => {
       const position = MusicNotation.harmonicaPosition(note.pitch);
@@ -172,7 +200,105 @@ export class NotationView {
       measureInput.dispatchEvent(new Event('change', { bubbles: true }));
       event.notes.forEach(note => this.onPreview(note));
     });
+    if (notation === 'harmonica' && event.notes.length === 1) {
+      box.addEventListener('contextmenu', contextEvent => {
+        if (contextEvent.target.closest('.notation-note')) return;
+        contextEvent.preventDefault();
+        contextEvent.stopPropagation();
+        this.showNoteMenu(contextEvent, event.notes[0]);
+      });
+    }
     return box;
+  }
+
+  harmonicaSymbol(note) {
+    const position = MusicNotation.harmonicaPosition(note.pitch);
+    const override = this.harmonicaOverrides.get(note.id);
+    return override && position.alternatives.includes(override) ||
+      override && MusicNotation.similarHarmonicaSymbols(note.pitch).includes(override)
+      ? override
+      : position.symbol;
+  }
+
+  createContextMenu() {
+    const menu = document.createElement('div');
+    menu.className = 'notation-context-menu hidden';
+    menu.setAttribute('role', 'menu');
+    document.body.appendChild(menu);
+    return menu;
+  }
+
+  showContextMenu(event, entries) {
+    this.contextMenu.innerHTML = '';
+    entries.forEach(({ label, selected, action }) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'menuitem');
+      button.className = selected ? 'selected' : '';
+      if (label === 'Eliminar nota') button.className += ' delete-action';
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        this.hideContextMenu();
+        action();
+      });
+      this.contextMenu.appendChild(button);
+    });
+    this.contextMenu.classList.remove('hidden');
+    this.contextMenu.style.left = `${Math.min(event.clientX, window.innerWidth - 180)}px`;
+    this.contextMenu.style.top = `${Math.min(event.clientY, window.innerHeight - this.contextMenu.offsetHeight - 8)}px`;
+  }
+
+  showNoteMenu(event, note) {
+    const symbols = [...new Set([
+      ...MusicNotation.similarHarmonicaSymbols(note.pitch),
+      ...MusicNotation.harmonicaPosition(note.pitch).alternatives
+    ])];
+    const current = this.harmonicaSymbol(note);
+    const entries = symbols.map(symbol => ({
+      label: symbol === current ? `${symbol} · actual` : symbol,
+      selected: symbol === current,
+      action: () => {
+        this.harmonicaOverrides.set(note.id, symbol);
+        this.render(false);
+      }
+    }));
+    entries.push({
+      label: 'Eliminar nota',
+      selected: false,
+      action: () => this.deleteNote(note.id)
+    });
+    this.showContextMenu(event, entries);
+  }
+
+  deleteNote(noteId) {
+    const index = this.model.notes.findIndex(note => note.id === noteId);
+    if (index < 0) return;
+    this.model.notes.splice(index, 1);
+    this.harmonicaOverrides.delete(noteId);
+    this.model.refreshLanes();
+    this.model.refreshDuration();
+    this.onStop();
+    this.render(false);
+    this.onToast('Nota eliminada. Recarga el MIDI o la página si quieres restaurarla.');
+  }
+
+  showMeasureMenu(event, measure) {
+    const breaks = this.lineBreaks.get(this.selectedLane) || new Set();
+    const active = breaks.has(measure);
+    this.showContextMenu(event, [{
+      label: active ? 'Quitar salto de línea' : 'Saltar línea aquí',
+      selected: active,
+      action: () => {
+        if (active) breaks.delete(measure);
+        else breaks.add(measure);
+        this.lineBreaks.set(this.selectedLane, breaks);
+        this.applyMeasureLayout();
+      }
+    }]);
+  }
+
+  hideContextMenu() {
+    this.contextMenu.classList.add('hidden');
   }
 
   updatePlayback(tick) {
@@ -196,7 +322,7 @@ export class NotationView {
     this.model.sortedNotes().filter(note => note.lane === this.selectedLane).forEach(note => {
       const measure = Math.floor(note.start / measureTicks) + 1;
       if (!groups.has(measure)) groups.set(measure, []);
-      groups.get(measure).push(MusicNotation.harmonicaPosition(note.pitch).symbol);
+      groups.get(measure).push(this.harmonicaSymbol(note));
     });
     if (groups.size) {
       const lastMeasure = Math.max(...groups.keys());
@@ -211,7 +337,41 @@ export class NotationView {
     for (const sequence of [document.getElementById('harmonicaSequence'), document.getElementById('melodyFlow')]) {
       sequence.classList.toggle('fixed-measure-layout', count > 0);
       sequence.style.setProperty('--measures-per-line', String(count || 1));
+      this.layoutRows(sequence, count);
     }
+  }
+
+  layoutRows(sequence, count) {
+    this.clearRows(sequence);
+    const measures = [...sequence.querySelectorAll(':scope > .notation-measure:not(.skip-measure)')];
+    const breaks = this.lineBreaks.get(this.selectedLane) || new Set();
+    if (!count && !breaks.size) return;
+    const rows = [];
+    let rowMeasures = [];
+    const flush = () => {
+      if (!rowMeasures.length) return;
+      rows.push(rowMeasures);
+      rowMeasures = [];
+    };
+    measures.forEach(measure => {
+      const number = Number(measure.dataset.measure);
+      if (breaks.has(number) && rowMeasures.length) flush();
+      rowMeasures.push(measure);
+      if (count && rowMeasures.length === count) flush();
+    });
+    flush();
+    rows.forEach(items => {
+      const row = document.createElement('div');
+      row.className = 'measure-print-row';
+      row.classList.toggle('incomplete-row', count > 0 && items.length < count);
+      items.forEach(item => row.appendChild(item));
+      sequence.appendChild(row);
+    });
+  }
+
+  clearRows(sequence = null) {
+    const root = sequence || document;
+    root.querySelectorAll('.measure-print-row').forEach(row => row.replaceWith(...row.children));
   }
 
   applySkippedMeasures() {
@@ -224,23 +384,19 @@ export class NotationView {
         measure.classList.toggle('skip-measure', hiddenByStart || hiddenBecauseEmpty);
       });
     }
+    this.applyMeasureLayout();
   }
 
   preparePrintRows() {
-    const count = Number(document.getElementById('measuresPerLine').value) || 0;
-    if (!count) return;
     const sequence = document.getElementById('harmonicaSequence');
-    const measures = [...sequence.querySelectorAll(':scope > .notation-measure:not(.skip-measure)')];
-    for (let index = 0; index < measures.length; index += count) {
-      const row = document.createElement('div');
-      row.className = 'measure-print-row';
-      measures.slice(index, index + count).forEach(measure => row.appendChild(measure));
-      sequence.appendChild(row);
-    }
+    const count = Number(document.getElementById('measuresPerLine').value) || 0;
+    this.layoutRows(sequence, count);
+    sequence.classList.add('preparing-print');
   }
 
   clearPrintRows() {
-    document.querySelectorAll('.measure-print-row').forEach(row => row.replaceWith(...row.children));
+    this.clearRows();
+    document.getElementById('harmonicaSequence').classList.remove('preparing-print');
   }
 
   applyPdfTitle() {

@@ -73,4 +73,12 @@ export class MusicNotation {
       action: `Fuera de rango · adaptación ${MusicNotation.noteName(mappedPitch)} (${symbol.startsWith('-') ? 'aspirar' : 'soplar'}${lever ? ' + palanca' : ''})`
     };
   }
+
+  static similarHarmonicaSymbols(pitch) {
+    return [...new Set(
+      Object.entries(MusicNotation.harmonicaPositions)
+        .filter(([candidate]) => Number(candidate) % 12 === pitch % 12)
+        .map(([, symbol]) => symbol)
+    )];
+  }
 }
