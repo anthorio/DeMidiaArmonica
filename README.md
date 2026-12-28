@@ -1,16 +1,32 @@
-# Armonía MIDI
+﻿# DeMídia Armónica
 
-Editor MIDI local para convertir una pieza polifónica en una única secuencia monofónica y mostrarla con notación europea (Do, Re, Mi…). Esta primera versión no realiza todavía la conversión a notación de armónica.
+Aplicación local, sin dependencias ni backend, para convertir archivos MIDI en tablatura de armónica cromática de 12 agujeros y en notación europea.
 
-## Ejecutar
+## Qué hace
 
-No requiere instalación ni conexión a internet:
+- Carga archivos Standard MIDI (`.mid` / `.midi`) directamente en el navegador.
+- Mantiene separadas las combinaciones de pista y canal MIDI.
+- Convierte cada canal a tablatura de armónica o nombres Do/Re/Mi…
+- Agrupa por compás y representa varias notas simultáneas dentro de la misma casilla.
+- Marca en rojo las notas adaptadas que están fuera del rango de la armónica.
+- Permite previsualizar y reproducir la pista seleccionada con BPM y volumen configurables.
+- Exporta la tablatura a PDF con título, compases por línea y distribución configurable.
+- Procesa el MIDI únicamente en el equipo local: no sube archivos a ningún servidor.
 
-1. Abre `index.html` con un navegador moderno (Chrome, Edge o Firefox).
-2. Pulsa **Explorar archivos** y selecciona un archivo `.mid` o `.midi`.
-3. También puedes arrastrar el archivo sobre la zona de carga o usar la demostración incluida.
+## Uso rápido
 
-Si la política del equipo impide abrir archivos locales, puedes servir la carpeta con Python:
+No requiere instalación, build ni paquetes npm.
+
+1. Abre `index.html` en un navegador moderno (Chrome, Edge o Firefox).
+2. Pulsa **Explorar archivos** o arrastra un `.mid` / `.midi`.
+3. Elige la pista o canal desde los botones superiores.
+4. Cambia entre **Tablatura de armónica** y **Notación europea**.
+5. Usa Play, Stop, Compás, BPM y Volumen para revisar el resultado.
+6. Configura la salida y pulsa **Exportar PDF** si quieres guardarla.
+
+Consulta `instructions.html` para una guía paso a paso completa. También puedes abrirla desde el enlace **Abrir guía de uso completa** de la pantalla inicial.
+
+Si abrir módulos desde `file://` está bloqueado en tu navegador, sirve la carpeta localmente:
 
 ```powershell
 python -m http.server 8000
@@ -18,40 +34,89 @@ python -m http.server 8000
 
 Después abre `http://localhost:8000`.
 
-## Flujo de trabajo
+## Interacción con la tablatura
 
-- Al cargar un MIDI, la aplicación abre directamente la traducción musical. La antigua línea de tiempo MIDI no se muestra al usuario.
-- Haz clic en una nota para escuchar una previsualización con un timbre sintetizado de armónica.
-- Usa **▶ Reproducir** para escuchar la secuencia con un indicador de tiempo; **■** detiene la reproducción. Cada pista también tiene un botón ▶ para reproducir únicamente ese canal.
-- Durante la reproducción, el visor sigue al cabezal y se desplaza automáticamente hacia las notas que están sonando.
-- Puedes elegir el compás de inicio, los BPM (20–400) y el volumen. El campo BPM se inicia con el tempo del MIDI y permite ajustar directamente la velocidad. El audio se recrea con Web Audio usando un timbre sintetizado de armónica.
-- Arrastra notas horizontalmente para cambiar su inicio y verticalmente para moverlas entre pistas/canales.
-- Arrastra el borde derecho para cambiar su duración.
-- Haz clic derecho sobre una nota para eliminarla o usa el botón × de una pista para borrar todas sus notas. `Ctrl+Z` deshace estas eliminaciones.
-- Selecciona una nota para editar inicio, duración y altura con valores precisos.
-- **Ir al primer solape** desplaza la vista, selecciona la primera nota coincidente y te permite corregirla manualmente. No modifica la música automáticamente.
-- Cuando el estado indique que no hay notas superpuestas, **Traducir a armónica** abre la pestaña de resultado con la tablatura de 12 agujeros.
-- El sonido de previsualización es sintético y cubre las 128 alturas MIDI, incluida La4; el límite de 12 agujeros solo se aplica al convertir la tablatura.
-- La melodía final trabaja con una sola pista/canal seleccionable. Si el MIDI contiene varios, los botones superiores permiten cambiar entre ellos sin perder el resto.
-- Las coincidencias de una pista se muestran como una única casilla: la nota más grave aparece abajo y la más aguda arriba.
-- La tablatura y la notación europea comparten el mismo visor temporal, agrupación por compases, reproducción, velocidad, volumen y selección de compás.
-- La tablatura utiliza números positivos para soplar, negativos para aspirar y `*` para indicar palanca. Las casillas muestran solo el número; su anchura representa la duración. La secuencia textual puede mostrar barras `|` por compás, y cada compás se mantiene como un bloque indivisible al ajustar líneas. Las notas se agrupan por compás, sin partir un compás entre líneas.
-- Las notas fuera del rango Do4–Do7 quedan marcadas en rojo y se adaptan a la octava más cercana conservando su altura cromática. El detalle se muestra directamente al pasar el ratón sobre la nota, sin un resumen adicional. La pestaña secundaria conserva la notación europea como referencia.
+### Notas
 
-## Estructura del código
+- Clic izquierdo: reproduce la nota y actualiza el compás inicial.
+- Clic derecho: abre las posiciones equivalentes de armónica.
+- Ejemplo: una nota Mi puede ofrecer `2`, `6` o `10`.
+- La opción **Eliminar nota** elimina la nota inmediatamente. No hay deshacer; recarga el MIDI o la página para restaurarla.
 
-- `app.js`: punto de entrada mínimo.
-- `src/ArmoniaApp.js`: coordina la carga de archivos y los módulos de la interfaz.
-- `src/MidiParser.js`: lee y valida archivos MIDI SMF.
-- `src/ProjectModel.js`: mantiene notas, canales, historial, selección y reglas de solape.
-- `src/HarmonicaPlayer.js`: síntesis y transporte de reproducción.
-- `src/NotationView.js`: genera las pestañas de tablatura y notación europea.
-- `src/MusicNotation.js`: nombres, duraciones y correspondencia de armónica.
+### Compases
 
-## Formatos
+- Un compás vacío se muestra como `×`.
+- **Mostrar compases vacíos** permite ocultar o mostrar esas casillas.
+- **Omitir compases iniciales** oculta los primeros X compases; si se usa `2`, la vista comienza en C.3.
+- **Compases por línea** admite modo libre o 1, 2, 3, 4, 6 y 8 compases por línea.
+- El pequeño botón `C.12`, `C.63`, etc. abre las opciones del compás.
+- **Saltar línea aquí** fuerza un inicio de línea; el menú permite quitarlo después.
+- Una fila incompleta mantiene el hueco restante sin expandir artificialmente sus compases.
 
-Acepta archivos Standard MIDI (`SMF`) de tipo 0 y 1. La información de compases y BPM se usa como contexto. Los archivos con división SMPTE no se admiten en esta primera versión.
+### Reproducción
 
-## Privacidad
+- La reproducción usa un timbre sintetizado de armónica mediante Web Audio.
+- BPM se inicializa con el tempo detectado en el MIDI y admite valores entre 20 y 400.
+- El campo Compás selecciona el inicio de reproducción.
+- La reproducción marca las notas activas sin desplazar automáticamente la vista.
 
-El procesamiento se realiza en memoria, dentro del navegador. El archivo MIDI no se sube a ningún servidor.
+## Copia y PDF
+
+- **Añadir barras de compás** alterna la secuencia textual entre `1, 2, 3` y `| 1, 2, 3 |`.
+- **Copiar tablatura** respeta ese formato.
+- **Título** define el nombre visible en el PDF.
+- **Exportar PDF** abre el diálogo de impresión del navegador; selecciona **Guardar como PDF**.
+- El PDF conserva la pista activa, notas alternativas elegidas, eliminaciones, saltos manuales, compases omitidos y compases vacíos visibles/ocultos.
+- El diseño PDF usa A4 vertical y mantiene los compases intactos entre líneas y páginas.
+
+## Estructura
+
+```text
+index.html          Interfaz principal
+instructions.html   Guía de usuario
+basic.css           Estilos de pantalla
+print.css           Estilos exclusivos de impresión/PDF
+app.js              Punto de entrada ES module
+src/
+  ArmoniaApp.js     Coordinación de carga y eventos principales
+  MidiParser.js     Parser de archivos MIDI SMF tipo 0 y 1
+  ProjectModel.js   Estado de notas, pistas, tempo y duración
+  HarmonicaPlayer.js Síntesis y reproducción progresiva
+  NotationView.js   Visor, interacción, compases, copia y PDF
+  MusicNotation.js  Nombres, tabla de armónica y equivalencias
+```
+
+## Reglas de interpretación
+
+- El rango de referencia usado para la tablatura es Do4–Do7.
+- Las notas fuera del rango se adaptan a la octava más cercana conservando su altura cromática: un Re grave sigue siendo Re.
+- Las posiciones equivalentes de la armónica se conservan como alternativas disponibles en el menú contextual.
+- Las superposiciones se muestran verticalmente dentro de una sola casilla: nota aguda arriba y grave abajo.
+
+## Formatos admitidos
+
+- MIDI estándar tipo 0 y tipo 1.
+- División temporal PPQ.
+- Eventos de tempo y compás.
+- No se admite división MIDI SMPTE.
+
+## Desarrollo
+
+No hay proceso de build ni dependencias externas. Los módulos JavaScript se cargan directamente como ES modules.
+
+Para hacer cambios:
+
+- HTML principal: `index.html`
+- Guía: `instructions.html`
+- Apariencia web: `basic.css`
+- Apariencia PDF: `print.css`
+- Lógica musical/tabla: `src/MusicNotation.js`
+- Visualización y opciones de compás: `src/NotationView.js`
+- Reproducción: `src/HarmonicaPlayer.js`
+
+## Privacidad y limitaciones
+
+- El archivo MIDI se mantiene en memoria dentro del navegador.
+- Los cambios de notas, alternativas y saltos de línea no modifican el archivo MIDI original.
+- Las eliminaciones no tienen deshacer y se pierden al recargar.
+- La salida de audio es sintética y orientativa; no pretende emular el timbre exacto de una armónica física.
