@@ -18,18 +18,6 @@ python -m http.server 8000
 
 Después abre `http://localhost:8000`.
 
-## Publicación en GitHub Pages
-
-El repositorio incluye un flujo de GitHub Actions que despliega la aplicación automáticamente al recibir cambios en `main`.
-
-Para activar la publicación:
-
-1. Abre **Settings → Pages** del repositorio.
-2. En **Build and deployment**, selecciona **GitHub Actions** como fuente.
-3. Ejecuta el flujo **Deploy to GitHub Pages** o realiza un commit en `main`.
-
-La versión publicada estará disponible en `https://anthorio.github.io/DeMidiaArmonica/`.
-
 ## Flujo de trabajo
 
 - Al cargar un MIDI, la aplicación abre directamente la traducción musical. La antigua línea de tiempo MIDI no se muestra al usuario.
